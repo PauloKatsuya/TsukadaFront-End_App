@@ -18,7 +18,6 @@ import { Ionicons } from '@expo/vector-icons';
 export default function CadastroScreen() {
   const router = useRouter();
   
-  // Estados para capturar os dados digitados
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -39,16 +38,16 @@ export default function CadastroScreen() {
     setLoading(true);
 
     try {
-      // Faz a chamada HTTP POST para a sua URL da Azure
+
       const response = await fetch('https://tsukadaestoqeuapp-f0cqd9fpfefwhage.brazilsouth-01.azurewebsites.net/api/usuarios/registrar/', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json', // JSON puro, já que não estamos enviando mídias/arquivos aqui
+          'Content-Type': 'application/json', 
         },
         body: JSON.stringify({
           nome: nome,
           email: email,
-          senha: senha // O Django vai ler como data.get('senha')
+          senha: senha 
         }),
       });
 

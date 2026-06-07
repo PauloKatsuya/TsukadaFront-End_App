@@ -60,41 +60,33 @@ export default function LoginScreen() {
       console.log("Resposta recebida da Azure:", data); 
 
       if (response.ok || response.status === 200) {
-        let nomeFinal = data.nome || data.username || data.user?.nome || data.user?.username;
+// SUBSTITUA A LÓGICA DE NOME POR ESTA:
+let nomeFinal = data.nome || data.username || data.user?.nome || data.user?.username;
 
-        if (!nomeFinal && (data.email || emailInserido)) {
-          const emailParaTratar = data.email || emailInserido;
-          const parteAntesDoArroba = emailParaTratar.split('@')[0];
-          nomeFinal = parteAntesDoArroba.charAt(0).toUpperCase() + parteAntesDoArroba.slice(1);
-        }
+// Se não achou o nome, em vez de pegar o e-mail, coloque um padrão ou peça para o usuário completar
+if (!nomeFinal) {
+  nomeFinal = 'Usuário'; // Ou deixe vazio para o Perfil tratar
+}
 
-        if (!nomeFinal) {
-          nomeFinal = 'Usuário Tsukada';
-        }
-        
-        // 💾 SALVANDO NOME E TOKEN
-        await AsyncStorage.setItem('@Tsukada:username', nomeFinal);
+await AsyncStorage.setItem('@Tsukada:username', nomeFinal);
         
         const token = data.token || data.idToken;
         if (token) {
           await AsyncStorage.setItem('@Tsukada:token', token);
         }
 
-        // 🛠️ FIX DO EMAIL: Salva o e-mail retornado pela API ou o digitado no input
         const emailFinal = data.email || emailInserido;
         await AsyncStorage.setItem('@Tsukada:email', emailFinal);
-        console.log("💾 E-mail guardado na sessão:", emailFinal);
+        console.log("E-mail guardado na sessão:", emailFinal);
 
-        // 🛠️ FIX DO UID (localId): Captura o ID único retornado do Firebase para podermos usar na exclusão/perfil
         const localId = data.localId || data.uid || data.user?.uid || data.user?.localId;
         if (localId) {
           await AsyncStorage.setItem('@Tsukada:localId', String(localId));
-          console.log("💾 ID único de usuário persistido:", localId);
+          console.log(" ID único de usuário persistido:", localId);
         } else {
-          console.warn("⚠️ O backend não retornou localId ou uid. Verifique a resposta da rota de login.");
+          console.warn(" O backend não retornou localId ou uid. Verifique a resposta da rota de login.");
         }
 
-        // 🛡️ REGRAS DO TIPO DE USUÁRIO
         let tipoUsuario = data.tipo || data.tipo_usuario || data.usuario?.tipo || data.user?.tipo;
         
         if (!tipoUsuario) {
@@ -107,7 +99,7 @@ export default function LoginScreen() {
 
         const tipoFormatado = tipoUsuario.trim().toLowerCase();
         await AsyncStorage.setItem('@Tsukada:userType', tipoFormatado);
-        console.log("💾 Tipo de usuário gravado com sucesso:", tipoFormatado);
+        console.log(" Tipo de usuário gravado com sucesso:", tipoFormatado);
 
         Alert.alert("Sucesso", "Bem-vindo de volta!");
         router.replace('/'); 

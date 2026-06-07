@@ -112,7 +112,6 @@ export default function MenuScreen() {
             </TouchableOpacity>
           )}
 
-          {/* 🛠️ BOTÃO DE IR PARA O PERFIL (Só aparece se o usuário estiver logado) */}
           {usuarioNome && (
             <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/perfil_usuario')}>
               <Ionicons name="id-card-outline" size={24} color="white" />

@@ -5,13 +5,13 @@ export default function RootLayout() {
     <Stack
       screenOptions={{
         headerStyle: {
-          backgroundColor: '#2c2f38', // Cor do fundo da Tsukada
+          backgroundColor: '#2c2f38', 
         },
-        headerTintColor: '#f1c40f', // Amarelo da Tsukada
+        headerTintColor: '#f1c40f', 
         headerTitleStyle: {
           fontWeight: 'bold',
         },
-        headerShown: false, // Se quiser esconder o header padrão e usar o teu customizado
+        headerShown: false, 
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Início' }} />

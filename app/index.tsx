@@ -16,13 +16,13 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
-import ChatModal from '../components/Modal'; // Ajuste o caminho conforme necessário
+import ChatModal from '../components/Modal'; 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const IMAGEM_PADRAO = 'https://images.unsplash.com/photo-1581094288338-2314dddb7ece?w=400';
 
-const ProductCard = ({ item, isAdmin, onEdit }) => (
-  <View style={styles.card}>
+const ProductCard = ({ item, isAdmin, onEdit, onPress }) => (
+  <TouchableOpacity style={styles.card} onPress={() => onPress(item)} activeOpacity={0.8}>
     <View style={styles.imageContainer}>
       <Image 
         source={{ uri: item.imagem_url || item.imagem || IMAGEM_PADRAO }} 
@@ -32,7 +32,7 @@ const ProductCard = ({ item, isAdmin, onEdit }) => (
       {isAdmin && (
         <TouchableOpacity 
           style={styles.editBadgeButton} 
-          onPress={() => onEdit(item)} 
+          onPress={(e) => { e.stopPropagation(); onEdit(item); }} 
           activeOpacity={0.7}
         >
           <Ionicons name="pencil" size={16} color="#2c2f38" />
@@ -42,7 +42,7 @@ const ProductCard = ({ item, isAdmin, onEdit }) => (
 
     <Text style={styles.productTitle} numberOfLines={2}>{item.nome}</Text>
     <Text style={styles.productBrand}>{item.marca || 'Genérico'}</Text>
-    
+    <Text style={styles.productBrand}>{item.categoria || 'Não especificada'}</Text>
     <View style={styles.infoRow}>
       <View>
         <Text style={styles.label}>Preço</Text>
@@ -55,7 +55,7 @@ const ProductCard = ({ item, isAdmin, onEdit }) => (
         </Text>
       </View>
     </View>
-  </View>
+  </TouchableOpacity>
 );
 
 const ContactForm = () => (
@@ -76,16 +76,28 @@ const ContactForm = () => (
   </View>
 );
 
+interface Produto {
+  nome: string;
+  imagem_url?: string;
+  imagem?: string;
+  marca?: string;
+  categoria?: string;
+  preco?: number;
+  estoque?: number;
+  [key: string]: any;
+}
+
 export default function App() {
   const router = useRouter();
   const [busca, setBusca] = useState('');
   const [categoriaSel, setCategoriaSel] = useState('Todas');
   const [precoMin, setPrecoMin] = useState('');
   const [precoMax, setPrecoMax] = useState('');
-  const [produtos, setProdutos] = useState([]);
+  const [produtos, setProdutos] = useState<Produto[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [recomendacoes, setRecomendacoes] = useState<Produto[]>([]);
   const [textoBot, setTextoBot] = useState('');
 
   const categorias = ['Todas', 'Ferramentas', 'EPI', 'Hidráulica', 'Elétrica', 'Decoração'];
@@ -141,7 +153,7 @@ export default function App() {
     });
   };
 
-  const handleEditProduct = (item) => {
+  const handleEditProduct = (item: Produto) => {
     router.push({
       pathname: '/editar_produto',
       params: { 
@@ -180,26 +192,26 @@ export default function App() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.priceRangeContainer}>
-          <Text style={styles.priceRangeLabel}>Preço (R$):</Text>
-          <TextInput 
-            style={styles.priceInput}
-            placeholder="Mínimo"
-            placeholderTextColor="#999"
-            keyboardType="numeric"
-            value={precoMin}
-            onChangeText={setPrecoMin}
-          />
-          <Text style={{ color: 'white' }}>até</Text>
-          <TextInput 
-            style={styles.priceInput}
-            placeholder="Máximo"
-            placeholderTextColor="#999"
-            keyboardType="numeric"
-            value={precoMax}
-            onChangeText={setPrecoMax}
-          />
-        </View>
+<View style={styles.priceRangeContainer}>
+  <Text style={styles.priceRangeLabel}>Preço (R$):</Text>
+  <TextInput 
+    style={styles.priceInput}
+    placeholder="Mínimo"
+    placeholderTextColor="#aaa" // Um pouco mais claro para destacar no fundo escuro
+    keyboardType="numeric"
+    value={precoMin}
+    onChangeText={setPrecoMin}
+  />
+  <Text style={{ color: '#aaa', fontSize: 12 }}>até</Text>
+  <TextInput 
+    style={styles.priceInput}
+    placeholder="Máximo"
+    placeholderTextColor="#aaa"
+    keyboardType="numeric"
+    value={precoMax}
+    onChangeText={setPrecoMax}
+  />
+</View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catScroll}>
           {categorias.map(cat => (
@@ -219,13 +231,26 @@ export default function App() {
           <ActivityIndicator size="large" color="#f1c40f" />
         </View>
       ) : (
-        <FlatList
+<FlatList
           data={produtosFiltrados}
           renderItem={({ item }) => (
             <ProductCard 
               item={item} 
               isAdmin={isAdmin} 
               onEdit={handleEditProduct} 
+              onPress={(prod) => router.push({
+                pathname: '/exibir_produto',
+                params: { 
+                  id: prod.id,
+                  nome: prod.nome,
+                  preco: String(prod.preco),
+                  categoria: prod.categoria,
+                  descricao: prod.descricao || 'Sem descrição.',
+                  marca: prod.marca,
+                  estoque: String(prod.estoque),
+                  imagem: prod.imagem_url || prod.imagem || IMAGEM_PADRAO
+                }
+              })}
             />
           )}
           keyExtractor={item => item.id || String(Math.random())}
@@ -240,15 +265,15 @@ export default function App() {
         />
       )}
 
-      {/* Botão Flutuante do Chatbot */}
-
-
-{/* Botão que abre o Modal */}
 <TouchableOpacity 
   style={styles.fab} 
   onPress={() => setModalVisible(true)}
 >
-  <Ionicons name="chatbubble-ellipses" size={28} color="#2c2f38" />
+  <Image 
+    source={require('../assets/lazulibot.png')} 
+    style={{ width: 120, height: 120 }} 
+    resizeMode="contain"
+  />
 </TouchableOpacity>
 
 {/* Modal do Chat */}
@@ -256,32 +281,106 @@ export default function App() {
   animationType="slide" 
   transparent={true} 
   visible={modalVisible} 
-  onRequestClose={() => setModalVisible(false)}
+  onRequestClose={() => { setModalVisible(false); setRecomendacoes([]); }}
 >
   <View style={styles.modalOverlay}>
     <View style={styles.modalContent}>
-      <Text style={styles.modalTitle}>Como posso te ajudar?</Text>
-      <TextInput 
-        style={styles.modalInput} 
-        placeholder="Digite sua dúvida..." 
-        value={textoBot} 
-        onChangeText={setTextoBot} 
-      />
-      <View style={styles.modalButtons}>
-        <TouchableOpacity style={styles.btnFechar} onPress={() => setModalVisible(false)}>
-          <Text>Fechar</Text>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={styles.btnEnviar} 
-          onPress={async () => {
-             // AQUI VAI O SEU FETCH PARA A API
-             console.log("Enviando para API:", textoBot);
-             setModalVisible(false);
-          }}
-        >
-          <Text style={{fontWeight: 'bold'}}>Enviar</Text>
-        </TouchableOpacity>
-      </View>
+      {recomendacoes.length === 0 ? (
+        <>
+          <Text style={styles.modalTitle}>Como posso te ajudar?</Text>
+          <TextInput 
+            style={styles.modalInput} 
+            placeholder="Ex: O que é bom para pintura?" 
+            value={textoBot} 
+            onChangeText={setTextoBot} 
+            editable={!loading}
+          />
+          <View style={styles.modalButtons}>
+            <TouchableOpacity style={styles.btnFechar} onPress={() => setModalVisible(false)} disabled={loading}>
+              <Text>Fechar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.btnEnviar, loading && { backgroundColor: '#ccc' }]} 
+              onPress={async () => {
+                if (!textoBot.trim()) return;
+                setLoading(true);
+                try {
+                  const response = await fetch('https://lazuli-bot-a6apgpa5bqcvg6bf.brazilsouth-01.azurewebsites.net/recomendar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mensagem: textoBot })
+                  });
+                  const data = await response.json();
+                  if (data.recomendacoes) {
+                    setRecomendacoes(data.recomendacoes);
+                  } else {
+                    console.log("Nenhuma recomendação encontrada.");
+                    setModalVisible(false);
+                  }
+                } catch (error) {
+                  console.error("Erro ao comunicar com o ChatBot:", error);
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              disabled={loading}
+            >
+              {loading ? <ActivityIndicator color="#2c2f38" /> : <Text style={{fontWeight: 'bold'}}>Enviar</Text>}
+            </TouchableOpacity>
+          </View>
+        </>
+      ) : (
+        <>
+          <Text style={styles.modalTitle}>Recomendações:</Text>
+          <FlatList
+            horizontal
+            data={recomendacoes}
+            keyExtractor={(item, index) => index.toString()}
+            renderItem={({ item }) => (
+              <TouchableOpacity 
+                style={styles.miniCard} 
+onPress={async () => {
+  setLoading(true);
+  try {
+    const response = await fetch(`https://tsukadaestoqeuapp-f0cqd9fpfefwhage.brazilsouth-01.azurewebsites.net/api/produtos/${item.id}`);
+    const prod = await response.json();
+    
+    // Log para a gente ver o que está vindo da API no console do navegador/terminal
+    console.log("Dados recebidos da API:", prod);
+    
+    setModalVisible(false);
+    setRecomendacoes([]);
+    
+    router.push({ 
+      pathname: '/exibir_produto', 
+      params: { 
+        id: String(prod.id || item.id),
+        nome: prod.nome || item.nome || 'Sem nome',
+        preco: String(prod.preco ?? item.preco ?? 0),
+        categoria: prod.categoria || item.categoria || 'Geral',
+        descricao: prod.descricao || item.descricao || 'Sem descrição.',
+        marca: prod.marca || item.marca || 'Genérico',
+        estoque: String(prod.estoque ?? item.estoque ?? 0),
+        imagem: prod.imagem_url || prod.imagem || item.imagem_url || item.imagem || IMAGEM_PADRAO
+      }
+    });
+  } catch (error) {
+    console.error("Erro ao buscar produto:", error);
+  } finally {
+    setLoading(false);
+  }
+}}
+              >
+                <Image source={{ uri: item.imagem_url || item.imagem || IMAGEM_PADRAO }} style={styles.miniImage} />
+                <Text numberOfLines={1} style={styles.miniText}>{item.nome}</Text>
+              </TouchableOpacity>
+            )}
+          />
+          <TouchableOpacity onPress={() => setRecomendacoes([])} style={[styles.btnFechar, { marginTop: 15, width: '100%' }]}>
+            <Text>Nova Pergunta</Text>
+          </TouchableOpacity>
+        </>
+      )}
     </View>
   </View>
 </Modal>
@@ -299,7 +398,17 @@ const styles = StyleSheet.create({
   searchButton: { backgroundColor: '#5dade2', width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginLeft: 10 },
   priceRangeContainer: { flexDirection: 'row', paddingHorizontal: 20, marginBottom: 15, justifyContent: 'space-between', alignItems: 'center' },
   priceRangeLabel: { color: 'white', fontSize: 13, fontWeight: 'bold' },
-  priceInput: { backgroundColor: 'white', borderRadius: 10, paddingHorizontal: 10, width: 80, height: 32, fontSize: 13, color: '#333', textAlign: 'center' },
+priceInput: { 
+  backgroundColor: 'transparent', // Fundo transparente
+  borderBottomWidth: 1.5,        // Linha apenas embaixo
+  borderBottomColor: '#f1c40f',  // Cor dourada
+  width: 70,                     // Um pouco menor para ficar mais charmoso
+  height: 35, 
+  fontSize: 14, 
+  color: 'white',                // Texto branco
+  textAlign: 'center',
+  paddingBottom: 2               // Ajuste fino do alinhamento
+},
   catScroll: { paddingHorizontal: 20, marginTop: 5 },
   catBadge: { paddingHorizontal: 15, paddingVertical: 8, borderRadius: 20, backgroundColor: '#34495e', marginRight: 10 },
   catBadgeActive: { backgroundColor: '#f1c40f' },
@@ -323,14 +432,13 @@ const styles = StyleSheet.create({
   contactInput: { backgroundColor: 'white', borderRadius: 10, padding: 12, fontSize: 16, marginBottom: 15, color: '#333' },
   sendButton: { backgroundColor: '#f1c40f', padding: 15, borderRadius: 10, alignItems: 'center', marginTop: 5 },
   sendButtonText: { color: '#2c2f38', fontWeight: 'bold', fontSize: 16 },
-  // Estilo do Botão Flutuante (FAB)
   fab: {
     position: 'absolute',
     bottom: 30,
     right: 20,
-    backgroundColor: '#f1c40f',
-    width: 60,
-    height: 60,
+    backgroundColor: '#5dade2',
+    width: 75,
+    height: 75,
     borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
@@ -341,24 +449,14 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     zIndex: 999,
   },
-  fab: {
-  position: 'absolute',
-  bottom: 30,
-  right: 20,
-  backgroundColor: '#f1c40f',
-  width: 60,
-  height: 60,
-  borderRadius: 30,
-  justifyContent: 'center',
-  alignItems: 'center',
-  elevation: 8,
-  zIndex: 999,
-},
-modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
-modalContent: { backgroundColor: 'white', padding: 20, borderRadius: 20 },
-modalTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 15 },
-modalInput: { borderWidth: 1, borderColor: '#ccc', borderRadius: 10, padding: 10, marginBottom: 15 },
-modalButtons: { flexDirection: 'row', justifyContent: 'space-between' },
-btnFechar: { padding: 15, borderRadius: 10, backgroundColor: '#eee', width: '48%', alignItems: 'center' },
-btnEnviar: { padding: 15, borderRadius: 10, backgroundColor: '#f1c40f', width: '48%', alignItems: 'center' },
+  miniCard: { width: 100, alignItems: 'center', marginRight: 15, backgroundColor: '#f9f9f9', padding: 5, borderRadius: 10 },
+  miniImage: { width: 80, height: 80, borderRadius: 10 },
+  miniText: { fontSize: 12, marginTop: 5, textAlign: 'center', color: '#333' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
+  modalContent: { backgroundColor: 'white', padding: 20, borderRadius: 20 },
+  modalTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 15 },
+  modalInput: { borderWidth: 1, borderColor: '#ccc', borderRadius: 10, padding: 10, marginBottom: 15 },
+  modalButtons: { flexDirection: 'row', justifyContent: 'space-between' },
+  btnFechar: { padding: 15, borderRadius: 10, backgroundColor: '#eee', width: '48%', alignItems: 'center' },
+  btnEnviar: { padding: 15, borderRadius: 10, backgroundColor: '#f1c40f', width: '48%', alignItems: 'center' },
 });
